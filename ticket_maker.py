@@ -10,11 +10,14 @@ OUTPUT_FORMAT = "JPEG"
 OUTPUT_FILENAME = "ticket.jpg"
 JPEG_QUALITY = 88
 AVATAR_CACHE_MAX_ITEMS = 2048
+MAX_TEXT_FONT_SIZE = 256
 
-PROFILE_BOX_RATIO = (1694 / 2048, 72 / 682, 208 / 2048, 208 / 682)
-USERNAME_BOX_RATIO = (1625 / 2048, 292 / 682, 350 / 2048, 58 / 682)
-TICKET_NO_BOX_RATIO = (1624 / 2048, 438 / 682, 353 / 2048, 68 / 682)
-CLAIMED_ON_TEXT_BOX_RATIO = (1617 / 2048, 582 / 682, 357 / 2048, 54 / 682)
+# Calibrated for the bundled 1536 x 1024 Taj ticket template.
+PROFILE_BOX_RATIO = (1233 / 1536, 126 / 1024, 210 / 1536, 214 / 1024)
+# The name sits below the avatar and above the ticket-number label.
+USERNAME_BOX_RATIO = (1200 / 1536, 400 / 1024, 280 / 1536, 45 / 1024)
+TICKET_NO_BOX_RATIO = (1205 / 1536, 554 / 1024, 270 / 1536, 66 / 1024)
+CLAIMED_ON_TEXT_BOX_RATIO = (1205 / 1536, 697 / 1024, 270 / 1536, 77 / 1024)
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 Image.MAX_IMAGE_PIXELS = 20_000_000
@@ -144,6 +147,12 @@ def _fit_font(text, box_w, box_h, bold=True, max_size=100, min_size=12):
     return _font_cached(min_size, bold)
 
 
+def _max_font_size_for_box(box, minimum=12):
+    """Let a custom field height control its text size without excess work."""
+    _, _, _, box_h = box
+    return max(minimum, min(MAX_TEXT_FONT_SIZE, int(box_h) - 8))
+
+
 def _draw_centered_text(
     draw,
     box,
@@ -264,7 +273,7 @@ def generate_ticket(
         username[:30],
         (101, 67, 33, 255),
         True,
-        max(24, int(height * 0.055)),
+        _max_font_size_for_box(username_box, 24),
         14,
         False,
     )
@@ -275,7 +284,7 @@ def generate_ticket(
         f"#{ticket_no:05d}",
         (101, 67, 33, 255),
         True,
-        max(24, int(height * 0.060)),
+        _max_font_size_for_box(ticket_no_box, 24),
         16,
         True,
     )
@@ -286,7 +295,7 @@ def generate_ticket(
         claim_time_text,
         (101, 67, 33, 255),
         True,
-        max(18, int(height * 0.038)),
+        _max_font_size_for_box(claimed_on_box, 18),
         12,
         True,
     )
