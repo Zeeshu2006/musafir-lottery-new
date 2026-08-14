@@ -1383,7 +1383,8 @@ def build_help_embed(page: str, requester: discord.Member):
             f"{HOME_EMOJI} HOME",
             (
                 "`.`\n\n"
-                "**Bot Prefix:** `,`\n\n"
+                "**Bot Prefix:** `!`\n"
+                "Use `!prefix` or tag the bot and type `prefix` to check it.\n\n"
                 "**Musafir Lottery** is a powerful, easy-to-use lottery bot with fast claims, "
                 "secure ticket delivery, clean admin commands, private threads, claim logging, "
                 "and smooth community events every time.\n\n"
@@ -1740,6 +1741,23 @@ async def help_command(ctx):
     embed = build_help_embed("home", ctx.author)
     view = HelpView(ctx.author)
     await ctx.send(embed=embed, view=view)
+
+
+@bot.command(name="prefix")
+@commands.guild_only()
+async def prefix_command(ctx):
+    """Show the configured command prefix.
+
+    This command can be invoked as ``!prefix`` or by mentioning the bot,
+    for example ``@Musafir Lottery prefix``.
+    """
+    await ctx.send(
+        embed=make_embed(
+            "Bot Prefix",
+            "Prefix = `!`",
+            BRAND_COLOR,
+        )
+    )
 
 
 # -------------------- Authority --------------------
