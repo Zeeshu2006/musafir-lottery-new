@@ -497,13 +497,14 @@ def delete_all_lottery_data(guild_id: int):
 
 
 def parse_ticket_layout_values(raw_values: str):
+    """Parse layout commands in the public order: x, y, height, width."""
     if not raw_values:
         raise ValueError("Missing values.")
 
     parts = [part.strip() for part in raw_values.strip().split(",")]
 
     if len(parts) != 4:
-        raise ValueError("You must give exactly 4 values: x,y,width,height")
+        raise ValueError("You must give exactly 4 values: x,y,height,width")
 
     parsed = []
 
@@ -517,7 +518,7 @@ def parse_ticket_layout_values(raw_values: str):
         except ValueError:
             raise ValueError(f"Invalid value: `{value}`")
 
-    x, y, width, height = parsed
+    x, y, height, width = parsed
 
     if width is not None and width <= 0:
         raise ValueError("Width must be greater than 0.")
@@ -525,7 +526,9 @@ def parse_ticket_layout_values(raw_values: str):
     if height is not None and height <= 0:
         raise ValueError("Height must be greater than 0.")
 
-    return x, y, width, height
+    # Database/image boxes use width before height.  Keep that internal detail
+    # out of the command syntax so all four public commands stay consistent.
+    return x, y, height, width
 
 
 def format_ticket_layout_values(values):
@@ -534,8 +537,8 @@ def format_ticket_layout_values(values):
     return (
         f"x=`{x if x is not None else 'default'}`, "
         f"y=`{y if y is not None else 'default'}`, "
-        f"width=`{width if width is not None else 'default'}`, "
-        f"height=`{height if height is not None else 'default'}`"
+        f"height=`{height if height is not None else 'default'}`, "
+        f"width=`{width if width is not None else 'default'}`"
     )
 
 
@@ -562,7 +565,7 @@ def get_effective_ticket_layout_part(guild_id: int, part: str):
 def format_resolved_ticket_layout_values(values):
     x, y, width, height = values
 
-    return f"x=`{x}`, y=`{y}`, width=`{width}`, height=`{height}`"
+    return f"x=`{x}`, y=`{y}`, height=`{height}`, width=`{width}`"
 
 
 def warm_ticket_assets():
@@ -3185,15 +3188,15 @@ async def update_ticket_layout_command(ctx, part: str, title: str, raw_values: s
         return
 
     try:
-        x, y, width, height = parse_ticket_layout_values(raw_values)
+        x, y, height, width = parse_ticket_layout_values(raw_values)
     except ValueError as e:
         await ctx.send(
             embed=make_embed(
                 "❌ Invalid Layout Values",
                 (
                     f"{e}\n\n"
-                    f"Usage: `{ctx.prefix}{ctx.command.name} x,y,width,height`\n"
-                    f"Example: `{ctx.prefix}{ctx.command.name} null,456,null,67`"
+                    f"Usage: `{ctx.prefix}{ctx.command.name} x,y,height,width`\n"
+                    f"Example: `{ctx.prefix}{ctx.command.name} 1200,400,75,280`"
                 ),
                 ERROR_COLOR,
             )
