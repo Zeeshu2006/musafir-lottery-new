@@ -68,10 +68,11 @@ def _font_cached(size: int, bold: bool):
 
 
 @lru_cache(maxsize=128)
-def _circle_mask(size: int):
-    mask = Image.new("L", (size, size), 0)
+def _avatar_mask(width: int, height: int):
+    """Create an elliptical mask that exactly matches the configured PFP box."""
+    mask = Image.new("L", (width, height), 0)
     draw = ImageDraw.Draw(mask)
-    draw.ellipse((0, 0, size, size), fill=255)
+    draw.ellipse((0, 0, width - 1, height - 1), fill=255)
     return mask
 
 
@@ -180,8 +181,8 @@ def _draw_centered_text(
     draw.text((x + tx, y + ty), text, font=font, fill=fill[:3])
 
 
-def _get_avatar_layer(avatar_bytes: bytes, avatar_size: int):
-    cache_key = (hash(avatar_bytes), len(avatar_bytes), avatar_size)
+def _get_avatar_layer(avatar_bytes: bytes, avatar_width: int, avatar_height: int):
+    cache_key = (hash(avatar_bytes), len(avatar_bytes), avatar_width, avatar_height)
     cached = AVATAR_LAYER_CACHE.get(cache_key)
 
     if cached is not None:
@@ -193,8 +194,8 @@ def _get_avatar_layer(avatar_bytes: bytes, avatar_size: int):
     with Image.open(io.BytesIO(avatar_bytes)) as source:
         avatar = source.convert("RGB")
 
-    avatar = avatar.resize((avatar_size, avatar_size), Image.Resampling.BILINEAR)
-    mask = _circle_mask(avatar_size)
+    avatar = avatar.resize((avatar_width, avatar_height), Image.Resampling.BILINEAR)
+    mask = _avatar_mask(avatar_width, avatar_height)
     AVATAR_LAYER_CACHE[cache_key] = (avatar, mask)
     return avatar, mask
 
@@ -202,11 +203,11 @@ def _get_avatar_layer(avatar_bytes: bytes, avatar_size: int):
 def _paste_avatar(base: Image.Image, avatar_bytes: bytes, profile_box):
     x, y, w, h = profile_box
 
-    avatar_size = min(w, h)
-    avatar, mask = _get_avatar_layer(avatar_bytes, avatar_size)
-    avatar_x = x + (w - avatar_size) // 2
-    avatar_y = y + (h - avatar_size) // 2
-    base.paste(avatar, (avatar_x, avatar_y), mask)
+    # Use the whole configured box.  The old renderer used min(w, h), which
+    # silently discarded one dimension whenever custom width and height
+    # differed, making size commands appear not to work.
+    avatar, mask = _get_avatar_layer(avatar_bytes, w, h)
+    base.paste(avatar, (x, y), mask)
 
 
 def generate_ticket(
