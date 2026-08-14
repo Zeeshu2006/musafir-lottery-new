@@ -1,15 +1,15 @@
 .env
-lottery.db
-bot_env/
-__pycache__/
-*.pyc
-exports/
-backups/
-*.db
-# Local secrets and database files
-.env
+.env.*
 *.db
 *.db-shm
 *.db-wal
+*.backup
+*.pem
+
 bot_env/
+venv/
 __pycache__/
+*.pyc
+
+exports/
+backups/
